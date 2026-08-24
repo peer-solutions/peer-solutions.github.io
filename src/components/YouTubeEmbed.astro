@@ -1,0 +1,154 @@
+---
+import { club, isSet, uploadsPlaylistId } from '../config';
+import YouTubeIcon from './icons/YouTubeIcon.astro';
+
+const channelId = club.links.youtubeChannelId;
+const ready = isSet(channelId) && channelId.startsWith('UC');
+
+if (!ready) {
+  console.warn(
+    '[peer-solutions] youtubeChannelId is still TODO (or does not start with ' +
+      '"UC") in src/config.ts — the YouTube section is showing a placeholder.',
+  );
+}
+
+// The channel's uploads playlist, not a hardcoded video — new uploads show up
+// on the site without anyone committing anything.
+const playlist = ready ? uploadsPlaylistId(channelId) : '';
+const embedSrc = `https://www.youtube-nocookie.com/embed/videoseries?list=${playlist}`;
+const watchSrc = `https://www.youtube.com/playlist?list=${playlist}`;
+---
+
+{
+  ready ? (
+    <div class="yt" data-yt-src={embedSrc}>
+      {/* Facade: the page ships this panel, and the third-party iframe only
+          loads if someone actually wants to watch. Deliberately not a real
+          YouTube thumbnail — hotlinking one would reinstate the very request
+          the facade exists to avoid. */}
+      <button type="button" class="yt__poster">
+        <span class="yt__play">
+          <YouTubeIcon size={40} />
+        </span>
+        <span class="yt__label">Watch our sessions on YouTube</span>
+        <span class="yt__hint">Loads the player from YouTube</span>
+      </button>
+
+      <noscript>
+        <p class="yt__noscript">
+          <a href={watchSrc} target="_blank" rel="noopener">
+            Watch our sessions on YouTube
+          </a>
+        </p>
+      </noscript>
+    </div>
+  ) : (
+    <p class="pending">
+      {/* MAINTAINER: set `youtubeChannelId` (starts with UC) in src/config.ts.
+          The uploads playlist then appears here automatically. */}
+      <strong>Our channel is coming soon.</strong> We're putting together recordings of
+      the review sessions.
+    </p>
+  )
+}
+
+<script>
+  // The one piece of JavaScript on this site. A facade genuinely needs it: the
+  // alternative is every phone visitor paying for a heavy third-party embed
+  // they may never press play on.
+  for (const box of document.querySelectorAll<HTMLElement>('[data-yt-src]')) {
+    const button = box.querySelector('button');
+    button?.addEventListener('click', () => {
+      const frame = document.createElement('iframe');
+      frame.src = box.dataset.ytSrc + '&autoplay=1';
+      frame.title = 'Peer Solutions on YouTube';
+      frame.allow =
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.loading = 'lazy';
+      box.replaceChildren(frame);
+    });
+  }
+</script>
+
+<style>
+  .yt {
+    position: relative;
+    max-width: 46rem;
+    aspect-ratio: 16 / 9;
+    background: var(--ps-green-pale);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 60%, transparent);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .yt :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .yt__poster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-m);
+    background: none;
+    border: 0;
+    color: var(--ps-purple);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .yt__poster:hover .yt__play {
+    background: var(--ps-purple-deep);
+    transform: scale(1.04);
+  }
+
+  .yt__play {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: var(--space-2xs);
+    background: var(--ps-purple);
+    color: var(--ps-paper);
+    border-radius: 999px;
+    transition: background-color 140ms ease, transform 140ms ease;
+  }
+
+  .yt__label {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+  }
+
+  .yt__hint {
+    font-size: var(--step--1);
+    color: color-mix(in srgb, var(--ps-ink) 75%, var(--ps-green-pale));
+  }
+
+  /* Without JS the button does nothing, so hide it and show a plain link. */
+  .yt__noscript {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-m);
+    background: var(--ps-green-pale);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .yt__poster:hover .yt__play {
+      transform: none;
+    }
+  }
+</style>

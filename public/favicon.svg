@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Peer Solutions">
+  <title>Peer Solutions</title>
+  <!-- Paper ground, so the mark reads on dark browser chrome as well as light. -->
+  <rect width="64" height="64" fill="#FEFAF5"/>
+  <!-- The logo's off-kilter triangle. -->
+  <polygon points="35,3 59,55 4,33" fill="#E1E9D0"/>
+  <!-- Serif "P", approximating the logo mark. System serif stack: a hand-traced
+       didone outline is more likely to look wrong at 16px than Georgia is. -->
+  <text x="13" y="51"
+        font-family="Georgia, 'Times New Roman', 'Liberation Serif', serif"
+        font-size="56" font-weight="700" fill="#552E6F">P</text>
+</svg>

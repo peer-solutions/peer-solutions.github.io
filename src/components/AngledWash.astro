@@ -1,0 +1,44 @@
+---
+/**
+ * The site's recurring motif: the pale, off-kilter triangle from behind the
+ * logo's "P", blown up into a soft background wash.
+ *
+ * Purely decorative — hidden from assistive tech, and it never sits over text
+ * at an opacity that would eat contrast.
+ */
+---
+
+<svg
+  class="wash"
+  viewBox="0 0 100 100"
+  preserveAspectRatio="xMidYMid slice"
+  aria-hidden="true"
+  focusable="false"
+>
+  <!-- 'slice', not 'none': stretching the triangle to the hero's aspect ratio
+       turns it into a long thin spike on wide screens. Slicing keeps the
+       logo's chunky angle and crops instead, so the shape reads the same at
+       375px and 1280px.
+
+       Two vertices sit off-canvas so it bleeds off the top-left and
+       bottom-left, leaving one long diagonal edge crossing behind the logo. -->
+  <polygon points="-40,-44 112,20 -24,132" />
+</svg>
+
+<style>
+  .wash {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    /* Kept light so the logo's own (fully opaque) triangle still reads as a
+       distinct shape on top of it rather than merging into a muddy overlap. */
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .wash polygon {
+    fill: var(--ps-green-pale);
+  }
+</style>

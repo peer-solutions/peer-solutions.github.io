@@ -1,0 +1,68 @@
+---
+// Weight-axis-only variable fonts. Both packages are unicode-range subset, so
+// an English page downloads one ~37 KB file each.
+import '@fontsource-variable/fraunces/wght.css';
+import '@fontsource-variable/nunito/wght.css';
+
+import '../styles/global.css';
+import { club } from '../config';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = club.description } = Astro.props;
+
+/**
+ * Join a public/ file onto the configured `base`.
+ *
+ * BASE_URL is '/' by default but '/peer-solutions' (no trailing slash) when
+ * `base` is set, so naive concatenation yields '/peer-solutionsfavicon.svg'.
+ * Verified against a real `base: '/peer-solutions'` build.
+ */
+const withBase = (path: string) =>
+  `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+
+const favicon = withBase('favicon.svg');
+const touchIcon = withBase('apple-touch-icon.png');
+
+// Absolute URLs for the social preview. These are only correct once `site` is
+// set in astro.config.mjs — see DEPLOY.md.
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(withBase('og-image.png'), Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={touchIcon} />
+    <meta name="theme-color" content="#552E6F" />
+
+    <!-- Link preview, for when Lucy shares the site on Instagram. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={club.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`The ${club.name} logo`} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta name="generator" content={Astro.generator} />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

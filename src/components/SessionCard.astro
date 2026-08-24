@@ -1,0 +1,181 @@
+---
+import { Image } from 'astro:assets';
+import { render, type CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+// Written out rather than abbreviated — this is a date a student reads, not a
+// log line.
+const dateLabel = post.data.date.toLocaleDateString('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC', // frontmatter dates are midnight UTC; keep the day stable
+});
+
+const machineDate = post.data.date.toISOString().slice(0, 10);
+---
+
+<article class="card">
+  <div class="card__body">
+    <p class="card__date">
+      <time datetime={machineDate}>{dateLabel}</time>
+      {post.data.upcoming && <span class="card__flag">Upcoming</span>}
+    </p>
+
+    <h3 class="card__title">{post.data.title}</h3>
+
+    {post.data.summary && <p class="card__summary">{post.data.summary}</p>}
+
+    <div class="card__prose">
+      <Content />
+    </div>
+  </div>
+
+  {
+    post.data.image && (
+      <div class="card__figure">
+        <Image
+          src={post.data.image}
+          alt={post.data.imageAlt ?? ''}
+          widths={[360, 720, 1080]}
+          sizes="(max-width: 900px) calc(100vw - 4rem), 340px"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .card {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    gap: var(--space-m);
+    padding: var(--space-m);
+    background: var(--ps-paper);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 45%, transparent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* The logo's angled triangle, shrunk to a corner accent. clip-path rather
+     than an SVG per card. */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 68px;
+    height: 68px;
+    background: var(--ps-green-pale);
+    clip-path: polygon(100% 0, 100% 78%, 12% 0);
+    pointer-events: none;
+  }
+
+  @media (min-width: 720px) {
+    .card::before {
+      width: 92px;
+      height: 92px;
+    }
+  }
+
+  .card__body {
+    position: relative; /* above the corner accent */
+    z-index: 1;
+    min-width: 0;
+  }
+
+  .card__date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-2xs);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ps-ink) 72%, var(--ps-paper));
+  }
+
+  /* Paper on purple — 10.07:1. */
+  .card__flag {
+    padding: 0.15em 0.7em;
+    background: var(--ps-purple);
+    color: var(--ps-paper);
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+
+  .card__title {
+    /* Keep clear of the corner accent. */
+    padding-right: 2.5rem;
+  }
+
+  @media (min-width: 720px) {
+    .card__title {
+      padding-right: 3.5rem;
+    }
+  }
+
+  .card__summary {
+    margin-top: var(--space-xs);
+    max-width: var(--measure);
+  }
+
+  .card__prose {
+    margin-top: var(--space-s);
+    max-width: var(--measure);
+    color: color-mix(in srgb, var(--ps-ink) 88%, var(--ps-paper));
+  }
+
+  .card__prose :global(p + p) {
+    margin-top: var(--space-s);
+  }
+
+  .card__figure {
+    position: relative;
+    z-index: 1;
+  }
+
+  .card__figure :global(img) {
+    width: 100%;
+    /* Stacked, these portrait flyers would otherwise run the full card width —
+       ~700px wide and taller than the viewport at tablet sizes. */
+    max-width: 380px;
+    height: auto;
+    border-radius: var(--radius-s);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 40%, transparent);
+  }
+
+  @media (min-width: 720px) {
+    .card {
+      padding: var(--space-l);
+    }
+  }
+
+  /* The flyers are portrait and tall. Two columns only once there is genuinely
+     room for both — at 768px the 340px flyer squeezed the text to ~270px, so
+     tablets stack instead. */
+  @media (min-width: 900px) {
+    .card {
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: var(--space-l);
+    }
+
+    .card__figure :global(img) {
+      width: auto;
+      max-height: 520px;
+      max-width: 340px;
+    }
+  }
+</style>

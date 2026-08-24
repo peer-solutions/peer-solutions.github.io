@@ -1,0 +1,484 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AngledWash from '../components/AngledWash.astro';
+import SessionCard from '../components/SessionCard.astro';
+import CalendarEmbed from '../components/CalendarEmbed.astro';
+import YouTubeEmbed from '../components/YouTubeEmbed.astro';
+import InstagramIcon from '../components/icons/InstagramIcon.astro';
+import YouTubeIcon from '../components/icons/YouTubeIcon.astro';
+
+import logoFull from '../assets/logo-full.png';
+import logoMark from '../assets/logo-mark.png';
+import { club, isSet } from '../config';
+
+const all = (await getCollection('posts')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const upcoming = all.filter((post) => post.data.upcoming);
+const recent = all.filter((post) => !post.data.upcoming).slice(0, 4);
+
+const formReady = isSet(club.links.googleForm);
+const instagramReady = isSet(club.links.instagram);
+const year = new Date().getFullYear();
+
+// Build-log warnings, not on-page instructions — a visitor should never be told
+// to go and edit a config file.
+if (!formReady) {
+  console.warn('[peer-solutions] googleForm is still TODO in src/config.ts — the "Get in touch" buttons are hidden.');
+}
+if (!instagramReady) {
+  console.warn('[peer-solutions] instagram is still TODO in src/config.ts — the Instagram link is hidden.');
+}
+---
+
+<BaseLayout title={`${club.name} — peer tutoring`}>
+  <header class="hero">
+    <AngledWash />
+
+    <div class="wrap hero__inner">
+      <Image
+        class="hero__logo"
+        src={logoFull}
+        alt={`${club.name}`}
+        widths={[420, 640, 900]}
+        sizes="(max-width: 640px) 78vw, 420px"
+        loading="eager"
+        fetchpriority="high"
+      />
+
+      <h1 class="visually-hidden">{club.name}</h1>
+
+      <p class="hero__tagline">{club.tagline}</p>
+
+      <nav class="hero__nav" aria-label="Sections">
+        <a href="#sessions">Sessions</a>
+        <span aria-hidden="true">·</span>
+        <a href="#tutors">Tutors</a>
+        <span aria-hidden="true">·</span>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 2 ─ What we tutor ─────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="subjects-heading">
+      <div class="wrap">
+        <h2 id="subjects-heading">What we tutor</h2>
+        <p class="prose subjects__lede">
+          We're students who've already taken these courses, and we help other
+          students through them. Sessions are free, and you don't need to be
+          struggling to come — most people show up to get ahead of an exam.
+        </p>
+
+        <ul class="subjects">
+          {club.subjects.map((subject) => <li>{subject}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3 ─ Sessions ─────────────────────────────────────────────────────
+         High on the page: this is the section Lucy updates.               -->
+    <section class="section band-sage" id="sessions" aria-labelledby="sessions-heading">
+      <div class="wrap">
+        <h2 id="sessions-heading">Sessions</h2>
+
+        {
+          upcoming.length > 0 && (
+            <>
+              <h3 class="feed__label">Upcoming</h3>
+              <div class="feed">
+                {upcoming.map((post) => (
+                  <SessionCard post={post} />
+                ))}
+              </div>
+            </>
+          )
+        }
+
+        {
+          recent.length > 0 && (
+            <>
+              <h3 class="feed__label">Recent sessions</h3>
+              <div class="feed">
+                {recent.map((post) => (
+                  <SessionCard post={post} />
+                ))}
+              </div>
+            </>
+          )
+        }
+
+        {
+          all.length === 0 && (
+            <p class="prose">Nothing posted yet — check back soon.</p>
+          )
+        }
+      </div>
+    </section>
+
+    <!-- 4 ─ Calendar ─────────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="calendar-heading">
+      <div class="wrap">
+        <h2 id="calendar-heading">Calendar</h2>
+        <p class="prose section__lede">
+          Everything we've got scheduled. It updates itself as we add events.
+        </p>
+        <CalendarEmbed />
+      </div>
+    </section>
+
+    <!-- 5 ─ Who we are ───────────────────────────────────────────────── -->
+    <section class="section band-pale" id="tutors" aria-labelledby="tutors-heading">
+      <div class="wrap">
+        <h2 id="tutors-heading">Who we are</h2>
+        <ul class="tutors">
+          {
+            club.tutors.map((tutor) => (
+              <li class="tutor">
+                <p class="tutor__name">{tutor.name}</p>
+                <p class="tutor__role">{tutor.role}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- 6 ─ Where we meet ────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="meet-heading">
+      <div class="wrap">
+        <h2 id="meet-heading">Where we meet</h2>
+        <ul class="meeting">
+          <li>{club.meeting.regular}</li>
+          <li>{club.meeting.afterSchool}</li>
+        </ul>
+        <p class="prose section__lede">{club.meeting.detail}</p>
+      </div>
+    </section>
+
+    <!-- 7 ─ Follow along ─────────────────────────────────────────────── -->
+    <section class="section band-pale" aria-labelledby="follow-heading">
+      <div class="wrap">
+        <h2 id="follow-heading">Follow along</h2>
+        <p class="prose section__lede">
+          Session announcements go up on Instagram first.
+        </p>
+
+        <div class="follow">
+          {
+            instagramReady ? (
+              <a class="follow__link" href={club.links.instagram} target="_blank" rel="noopener">
+                <InstagramIcon />
+                <span>Instagram</span>
+              </a>
+            ) : (
+              <p class="pending">
+                {/* MAINTAINER: set `instagram` in src/config.ts. */}
+                <strong>Our Instagram link is coming soon.</strong> Ask any of us at
+                school and we'll point you to it.
+              </p>
+            )
+          }
+        </div>
+
+        <div class="follow__video">
+          <YouTubeEmbed />
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 ─ Get in touch ─────────────────────────────────────────────── -->
+    <section class="section" id="contact" aria-labelledby="contact-heading">
+      <div class="wrap">
+        <h2 id="contact-heading">Get in touch</h2>
+        <p class="prose section__lede">
+          {
+            formReady
+              ? "Both go to the same short form — tell us which subject and we'll follow up."
+              : "Whether you want tutoring or want to tutor, we'd like to hear from you."
+          }
+        </p>
+
+        {
+          formReady ? (
+            <div class="cta">
+              <a class="button" href={club.links.googleForm} target="_blank" rel="noopener">
+                Request tutoring
+              </a>
+              <a
+                class="button button--secondary"
+                href={club.links.googleForm}
+                target="_blank"
+                rel="noopener"
+              >
+                Join as a tutor
+              </a>
+            </div>
+          ) : (
+            <p class="pending">
+              {/* MAINTAINER: set `googleForm` in src/config.ts and both buttons
+                  replace this automatically. */}
+              <strong>Our sign-up form is coming soon.</strong> In the meantime, message
+              us on Instagram or catch one of us at a session.
+            </p>
+          )
+        }
+      </div>
+    </section>
+  </main>
+
+  <!-- 9 ─ Footer ──────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <Image
+        class="footer__mark"
+        src={logoMark}
+        alt=""
+        width={112}
+        densities={[1, 2]}
+        loading="lazy"
+      />
+      <p class="footer__name">{club.name}</p>
+      <p class="footer__meta">
+        {club.meeting.sponsor} · © {year}
+      </p>
+    </div>
+  </footer>
+</BaseLayout>
+
+<style>
+  /* ── Hero ───────────────────────────────────────────────────────────── */
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    padding-block: clamp(2.5rem, 1rem + 7vw, 5rem) var(--space-2xl);
+    text-align: center;
+  }
+
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-m);
+  }
+
+  .hero__logo {
+    width: min(78vw, 420px);
+    height: auto;
+  }
+
+  .hero__tagline {
+    max-width: 36ch;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ps-purple-deep);
+    text-wrap: balance;
+  }
+
+  .hero__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    font-weight: 700;
+  }
+
+  .hero__nav span {
+    color: var(--ps-purple);
+  }
+
+  /* ── Sections ───────────────────────────────────────────────────────── */
+
+  .section__lede,
+  .subjects__lede {
+    margin-top: var(--space-s);
+  }
+
+  /* ── Subjects ───────────────────────────────────────────────────────── */
+
+  .subjects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-top: var(--space-m);
+    padding: 0;
+    list-style: none;
+  }
+
+  .subjects li {
+    padding: 0.55em 1.15em;
+    background: var(--ps-green-pale);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 70%, transparent);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--ps-purple-deep);
+  }
+
+  /* ── Session feed ───────────────────────────────────────────────────── */
+
+  .feed__label {
+    margin-top: var(--space-l);
+    margin-bottom: var(--space-s);
+    font-size: var(--step-1);
+    color: var(--ps-purple-deep);
+  }
+
+  .feed {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  /* ── Tutors ─────────────────────────────────────────────────────────── */
+
+  .tutors {
+    display: grid;
+    gap: var(--space-m);
+    margin-top: var(--space-m);
+    padding: 0;
+    list-style: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+
+  .tutor {
+    padding: var(--space-m);
+    background: var(--ps-paper);
+    border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 45%, transparent);
+    box-shadow: var(--shadow);
+  }
+
+  .tutor__name {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    color: var(--ps-purple);
+  }
+
+  .tutor__role {
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ps-ink) 70%, var(--ps-green-pale));
+  }
+
+  /* ── Meeting ────────────────────────────────────────────────────────── */
+
+  .meeting {
+    display: grid;
+    gap: var(--space-xs);
+    margin-top: var(--space-m);
+    padding: 0;
+    max-width: var(--measure);
+    list-style: none;
+  }
+
+  .meeting li {
+    position: relative;
+    padding-left: 1.75rem;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--ps-purple-deep);
+  }
+
+  /* Green as a decorative marker, never as text. */
+  .meeting li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.85rem;
+    height: 0.85rem;
+    background: var(--ps-green);
+    clip-path: polygon(50% 0, 100% 86%, 0 62%);
+  }
+
+  /* ── Follow ─────────────────────────────────────────────────────────── */
+
+  .follow {
+    margin-top: var(--space-m);
+  }
+
+  .follow__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 48px;
+    padding: 0.6em 1.25em;
+    background: var(--ps-paper);
+    border: 2px solid var(--ps-purple);
+    border-radius: 999px;
+    color: var(--ps-purple);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .follow__link:hover {
+    background: var(--ps-purple);
+    color: var(--ps-paper);
+  }
+
+  .follow__video {
+    margin-top: var(--space-l);
+  }
+
+  /* ── CTA ────────────────────────────────────────────────────────────── */
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+    margin-top: var(--space-m);
+  }
+
+  /* ── Footer ─────────────────────────────────────────────────────────── */
+
+  .footer {
+    padding-block: var(--space-xl);
+    background: var(--ps-purple-deep);
+    color: var(--ps-paper);
+    text-align: center;
+  }
+
+  .footer__inner {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+  }
+
+  /* The mark is a purple "P" — invisible straight onto the purple footer, so
+     it sits on a paper chip. */
+  .footer__mark {
+    width: 44px;
+    height: auto;
+    padding: 8px 10px;
+    margin-bottom: var(--space-xs);
+    background: var(--ps-paper);
+    border-radius: var(--radius-s);
+    box-sizing: content-box;
+  }
+
+  .footer__name {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+  }
+
+  .footer__meta {
+    font-size: var(--step--1);
+    color: color-mix(in srgb, var(--ps-paper) 82%, var(--ps-purple-deep));
+  }
+</style>

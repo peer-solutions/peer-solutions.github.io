@@ -1,0 +1,90 @@
+---
+import { club, isSet } from '../config';
+
+const id = club.links.googleCalendarId;
+const ready = isSet(id);
+
+// Surfaced in the build log, not on the page — visitors shouldn't be told to
+// go edit a config file.
+if (!ready) {
+  console.warn(
+    '[peer-solutions] googleCalendarId is still TODO in src/config.ts — ' +
+      'the Calendar section is showing a placeholder.',
+  );
+}
+
+// Agenda mode: a plain list of what's next, which is what a phone visitor
+// wants. The month grid is unreadable at 375px.
+const params = new URLSearchParams({
+  src: id,
+  ctz: 'America/New_York',
+  mode: 'AGENDA',
+  showTitle: '0',
+  showPrint: '0',
+  showTabs: '0',
+  showCalendars: '0',
+  showTz: '0',
+  bgcolor: '#FEFAF5',
+  color: '#3E1F52',
+});
+
+const embedSrc = `https://calendar.google.com/calendar/embed?${params}`;
+const subscribeSrc = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(id)}`;
+---
+
+{
+  ready ? (
+    <>
+      <div class="calendar">
+        <iframe
+          src={embedSrc}
+          title="Peer Solutions events calendar"
+          loading="lazy"
+          frameborder="0"
+          scrolling="no"
+        />
+      </div>
+      <p class="calendar__sub">
+        <a href={subscribeSrc} target="_blank" rel="noopener">
+          Add this calendar to your own
+        </a>
+      </p>
+    </>
+  ) : (
+    <p class="pending">
+      {/* MAINTAINER: set `googleCalendarId` in src/config.ts to replace this
+          with the live calendar. Nothing else needs changing. */}
+      <strong>Our calendar is on its way.</strong> Until it's up, session dates go out
+      on Instagram — follow us there and you won't miss one.
+    </p>
+  )
+}
+
+<style>
+  .calendar {
+    max-width: 46rem;
+    background: var(--ps-paper);
+    border: 1px solid color-mix(in srgb, var(--ps-green) 55%, transparent);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .calendar iframe {
+    width: 100%;
+    /* Agenda mode is a list, so it wants a height, not an aspect ratio. */
+    height: 480px;
+    border: 0;
+  }
+
+  @media (min-width: 720px) {
+    .calendar iframe {
+      height: 520px;
+    }
+  }
+
+  .calendar__sub {
+    margin-top: var(--space-s);
+    font-size: var(--step--1);
+  }
+</style>
