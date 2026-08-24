@@ -1,7 +1,17 @@
 # Deploying (for Dimitri)
 
-Everything is built and verified locally. What's left is wiring it to a repo and
-a domain. Nothing here has been done yet — no `git init`, no remote, no DNS.
+**Status: live at https://peer-solutions.github.io/**
+
+Steps 2–5 below are done. What's left:
+
+- [ ] **Fill in the four links** in `src/config.ts` (step 1) — still `TODO`
+- [ ] **Add Lucy as a collaborator** with Write (step 6)
+- [ ] Have Lucy set up her account (2FA + private email — step 6)
+- [ ] Promote her to co-Owner once her recovery codes are saved (step 3)
+- [ ] Custom domain, if you ever want one (step 7)
+
+The rest of this file is kept as the record of how it was set up and what to
+check when something breaks.
 
 ---
 
@@ -77,12 +87,32 @@ it.
 Push to `main`. The workflow in `.github/workflows/deploy.yml` runs on every
 push and on manual dispatch.
 
-## 5. Turn on Pages
+## 5. Turn on Pages — ⚠️ this one bit us
 
 **Repo Settings → Pages → Source → GitHub Actions.**
 
-Not "Deploy from a branch". Picking the branch option instead is the most
-common reason this setup appears to work and then serves nothing.
+Not "Deploy from a branch". This is the most common reason the setup appears to
+work and then serves the wrong thing.
+
+**GitHub set this wrong on its own.** Because the repo is named
+`<org>.github.io`, Pages auto-enabled itself the moment the repo was created,
+with `build_type: legacy` — deploy-from-branch — and kicked off its own
+`pages-build-deployment` run. Nobody chose that. It had to be corrected to
+`workflow`:
+
+```sh
+gh api -X PUT /repos/peer-solutions/peer-solutions.github.io/pages \
+  -f 'build_type=workflow'
+```
+
+If the site ever starts serving raw repo files instead of the built site, or
+stops picking up commits, check this first:
+
+```sh
+gh api /repos/peer-solutions/peer-solutions.github.io/pages \
+  --jq '{build_type,status}'
+# build_type must be "workflow"
+```
 
 ## 6. Add Lucy
 
